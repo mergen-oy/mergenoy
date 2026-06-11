@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PPDB Online</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:      #0f172a;
+  --ink-2:    #475569;
+  --ink-3:    #94a3b8;
+  --bg:       #f8fafc;
+  --surface:  #ffffff;
+  --border:   #e2e8f0;
+  --accent:   #0ea5e9;
+  --accent-d: #0284c7;
+  --green:    #22c55e;
+  --red:      #ef4444;
+  --r:        13px;
+  --shadow:   0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.04);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: var(--ink);
+  height: 52px;
+  display: flex; align-items: center;
+  padding: 0 20px; gap: 10px;
+}
+.topbar-icon {
+  width: 30px; height: 30px; border-radius: 7px;
+  background: var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; flex-shrink: 0;
+}
+.topbar-text { line-height: 1.2; }
+.topbar-name { font-size: 13px; font-weight: 700; color: #fff; }
+.topbar-sub  { font-size: 10px; color: rgba(255,255,255,.45); }
+
+/* ── HERO ── */
+.hero {
+  background: var(--ink);
+  padding: 44px 20px 52px;
+  text-align: center;
+  position: relative; overflow: hidden;
+}
+.hero::after {
+  content: '';
+  position: absolute; bottom: -1px; left: 0; right: 0;
+  height: 28px;
+  background: var(--bg);
+  border-radius: 28px 28px 0 0;
+}
+.hero-label {
+  font-size: 10px; font-weight: 700; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--accent);
+  margin-bottom: 12px;
+}
+.hero h1 {
+  font-size: clamp(26px, 5.5vw, 44px);
+  font-weight: 700; color: #fff;
+  line-height: 1.15; letter-spacing: -.02em;
+}
+.hero h1 span { color: var(--accent); font-style: italic; }
+.hero p {
+  margin-top: 12px; font-size: 14px; color: rgba(255,255,255,.5);
+  max-width: 380px; margin-left: auto; margin-right: auto; line-height: 1.65;
+}
+
+/* ── PROGRESS ── */
+.progress {
+  display: flex; justify-content: center;
+  padding: 24px 16px 8px; gap: 0;
+  max-width: 500px; margin: 0 auto;
+}
+.step {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  position: relative;
+}
+.step:not(:last-child)::after {
+  content: '';
+  position: absolute; top: 14px; left: calc(50% + 14px);
+  width: calc(100% - 28px); height: 2px;
+  background: var(--border); transition: background .35s;
+}
+.step.done:not(:last-child)::after { background: var(--accent); }
+.step-dot {
+  width: 28px; height: 28px; border-radius: 50%; z-index: 1;
+  border: 2px solid var(--border); background: var(--surface);
+  font-size: 11px; font-weight: 700; color: var(--ink-3);
+  display: flex; align-items: center; justify-content: center;
+  transition: all .3s;
+}
+.step.active .step-dot { border-color: var(--accent); background: var(--accent); color: #fff; }
+.step.done  .step-dot  { border-color: var(--accent); background: var(--accent); color: #fff; }
+.step-lbl { font-size: 9.5px; color: var(--ink-3); margin-top: 5px; font-weight: 600; text-align: center; }
+.step.active .step-lbl { color: var(--accent); }
+
+/* ── CARD ── */
+.card {
+  display: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+  padding: 24px 20px;
+  margin: 16px auto 0;
+  max-width: 640px;
+}
+.card.show { display: block; }
+.card-head { margin-bottom: 20px; }
+.card-title { font-size: 16px; font-weight: 700; }
+.card-sub   { font-size: 12px; color: var(--ink-3); margin-top: 3px; }
+
+/* ── FORM ── */
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid .span2 { grid-column: 1 / -1; }
+@media(max-width: 500px) { .grid { grid-template-columns: 1fr; } .grid .span2 { grid-column: 1; } }
+
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 11.5px; font-weight: 600; color: var(--ink-2); }
+.field label .req { color: var(--red); margin-left: 2px; }
+.field input, .field select, .field textarea {
+  font-family: inherit; font-size: 13.5px;
+  padding: 9px 12px; border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--bg); color: var(--ink);
+  outline: none; transition: border .18s, box-shadow .18s;
+  width: 100%;
+}
+.field input:focus, .field select:focus, .field textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(14,165,233,.1);
+  background: #fff;
+}
+.field textarea { resize: vertical; min-height: 68px; line-height: 1.5; }
+.field .hint { font-size: 10.5px; color: var(--ink-3); line-height: 1.5; }
+
+.divider {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 10px; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--ink-3);
+  margin: 18px 0 14px;
+}
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ── WA INPUT ── */
+.wa-row { display: flex; }
+.wa-pre {
+  padding: 9px 11px; background: var(--border); border-radius: 8px 0 0 8px;
+  font-size: 13px; font-weight: 700; color: var(--ink-2);
+  border: 1.5px solid var(--border); border-right: none;
+  display: flex; align-items: center; white-space: nowrap;
+}
+.wa-row input { border-radius: 0 8px 8px 0; }
+
+/* ── UPLOAD ── */
+.upzone {
+  border: 2px dashed var(--border); border-radius: 11px;
+  padding: 22px 14px; text-align: center;
+  cursor: pointer; transition: all .2s; background: var(--bg);
+  position: relative;
+}
+.upzone:hover { border-color: var(--accent); background: rgba(14,165,233,.03); }
+.upzone.ok    { border-color: var(--green); background: rgba(34,197,94,.04); }
+.upzone.drag  { border-color: var(--accent); background: rgba(14,165,233,.06); }
+.upzone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.upzone-ico   { font-size: 26px; margin-bottom: 6px; }
+.upzone-title { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.upzone-sub   { font-size: 11px; color: var(--ink-3); margin-top: 3px; }
+.upzone-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin-top: 8px; padding: 4px 10px; border-radius: 20px;
+  background: rgba(34,197,94,.12); color: #16a34a;
+  font-size: 10.5px; font-weight: 700;
+}
+
+/* foto 2 kolom */
+.foto-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media(max-width:440px){ .foto-cols { grid-template-columns: 1fr; } }
+
+.cam-btn {
+  border: 2px dashed var(--border); border-radius: 11px;
+  padding: 22px 10px; text-align: center; cursor: pointer;
+  background: var(--bg); transition: all .2s;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  font-family: inherit; width: 100%;
+}
+.cam-btn:hover { border-color: var(--accent); background: rgba(14,165,233,.03); }
+.cam-btn .ico  { font-size: 26px; }
+.cam-btn .lbl  { font-size: 12px; font-weight: 600; color: var(--ink-2); line-height: 1.4; }
+.cam-btn .sub  { font-size: 10px; color: var(--ink-3); }
+
+/* GPS badge */
+.gps {
+  display: flex; align-items: center; gap: 7px;
+  padding: 8px 11px; border-radius: 8px; margin-top: 8px;
+  background: var(--bg); border: 1.5px solid var(--border);
+  font-size: 11.5px; color: var(--ink-3);
+}
+.gps.ok  { border-color: var(--green); background: rgba(34,197,94,.06); color: #16a34a; }
+.gps.err { border-color: var(--red);   background: rgba(239,68,68,.06); color: var(--red); }
+.gps-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink:0; }
+
+/* ── ALERT ── */
+.alert {
+  display: none; align-items: center; gap: 8px;
+  padding: 10px 13px; border-radius: 8px; margin-bottom: 14px;
+  font-size: 12.5px; font-weight: 500;
+}
+.alert.show { display: flex; }
+.alert.err { background: rgba(239,68,68,.07); color: var(--red); border: 1px solid rgba(239,68,68,.18); }
+.alert.info { background: rgba(14,165,233,.07); color: var(--accent-d); border: 1px solid rgba(14,165,233,.18); }
+
+/* ── PREVIEW ── */
+.review {
+  background: var(--bg); border-radius: 10px;
+  padding: 14px 16px; font-size: 12.5px; line-height: 2; color: var(--ink-2);
+}
+.review b { color: var(--ink); }
+
+/* ── BUTTONS ── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  font-family: inherit; font-size: 13px; font-weight: 700;
+  padding: 10px 20px; border-radius: 9px; border: none; cursor: pointer;
+  transition: all .18s; white-space: nowrap;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-d); box-shadow: 0 4px 12px rgba(14,165,233,.35); transform: translateY(-1px); }
+.btn-primary:active { transform: none; }
+.btn-ghost { background: transparent; color: var(--ink-2); border: 1.5px solid var(--border); }
+.btn-ghost:hover { border-color: var(--ink-2); color: var(--ink); }
+.btn:disabled { opacity: .5; cursor: not-allowed !important; transform: none !important; box-shadow: none !important; }
+.btn-full { width: 100%; }
+.nav-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 24px; }
+
+/* ── PROGRESS BAR upload ── */
+.upbar-wrap {
+  display: none; margin-top: 16px;
+  background: var(--border); border-radius: 20px; height: 6px; overflow: hidden;
+}
+.upbar-wrap.show { display: block; }
+.upbar { height: 100%; width: 0%; background: var(--accent); border-radius: 20px; transition: width .3s; }
+
+/* ── SUCCESS ── */
+#successScreen {
+  display: none; max-width: 480px; margin: 40px auto;
+  padding: 0 20px; text-align: center;
+}
+#successScreen.show { display: block; }
+.suc-ico   { font-size: 60px; margin-bottom: 14px; }
+.suc-title { font-size: 26px; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
+.suc-sub   { font-size: 13px; color: var(--ink-3); line-height: 1.7; }
+.suc-no    {
+  display: inline-block; margin: 18px 0 6px;
+  background: var(--ink); color: #fff;
+  padding: 8px 22px; border-radius: 8px;
+  font-size: 12px; font-weight: 700; letter-spacing: .07em;
+}
+.wa-link {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: #25d366; color: #fff;
+  padding: 12px 24px; border-radius: 10px;
+  font-size: 13px; font-weight: 700; text-decoration: none;
+  margin-top: 14px;
+}
+.wa-link:hover { background: #1fb855; }
+
+/* ── MODAL KAMERA ── */
+.modal-bg {
+  display: none; position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,.75); align-items: center; justify-content: center;
+  padding: 16px;
+}
+.modal-bg.open { display: flex; }
+.modal-box {
+  background: var(--surface); border-radius: 16px;
+  padding: 18px; width: min(96vw, 460px);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.modal-title { font-size: 14px; font-weight: 700; }
+#camVideo {
+  width: 100%; border-radius: 9px;
+  background: #000; aspect-ratio: 4/3; object-fit: cover;
+}
+.modal-btns { display: flex; gap: 8px; }
+
+/* ── SPINNER ── */
+.spin {
+  width: 16px; height: 16px;
+  border: 2.5px solid rgba(255,255,255,.35);
+  border-top-color: #fff; border-radius: 50%;
+  animation: rot .65s linear infinite; display: none;
+}
+@keyframes rot { to { transform: rotate(360deg); } }
+
+/* ── DISCLAIMER ── */
+.disclaimer {
+  margin-top: 16px; padding: 12px 14px; border-radius: 9px;
+  background: rgba(14,165,233,.06); border: 1px solid rgba(14,165,233,.14);
+  font-size: 11.5px; color: var(--ink-2); line-height: 1.7;
+}
+
+/* Padding bawah */
+body { padding-bottom: 60px; }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-icon">🏫</div>
+  <div class="topbar-text">
+    <div class="topbar-name" id="hdrSchool">PPDB Online</div>
+    <div class="topbar-sub">Formulir Pendaftaran Peserta Didik Baru</div>
+  </div>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-label">Penerimaan Peserta Didik Baru</div>
+  <h1>Daftarkan <span>Putra-Putri</span><br>Anda di Sini</h1>
+  <p>Isi formulir online, unggah dokumen, dan pantau status pendaftaran melalui WhatsApp.</p>
+</div>
+
+<!-- PROGRESS -->
+<div class="progress" id="progressBar">
+  <div class="step active" id="s1"><div class="step-dot">1</div><div class="step-lbl">Siswa</div></div>
+  <div class="step"        id="s2"><div class="step-dot">2</div><div class="step-lbl">Orang Tua</div></div>
+  <div class="step"        id="s3"><div class="step-dot">3</div><div class="step-lbl">Dokumen</div></div>
+  <div class="step"        id="s4"><div class="step-dot">4</div><div class="step-lbl">Kirim</div></div>
+</div>
+
+<!-- ═══ STEP 1 ═══ -->
+<div class="card show" id="card1">
+  <div class="card-head">
+    <div class="card-title">Data Calon Siswa</div>
+    <div class="card-sub">Isi sesuai Akta Kelahiran dan dokumen resmi.</div>
+  </div>
+  <div class="alert err" id="e1"><span id="e1m"></span></div>
+  <div class="grid">
+    <div class="field span2">
+      <label>Nama Lengkap <span class="req">*</span></label>
+      <input id="namaLengkap" type="text" placeholder="Sesuai Akta Kelahiran">
+    </div>
+    <div class="field">
+      <label>Nama Panggilan</label>
+      <input id="namaPanggilan" type="text" placeholder="Nama sehari-hari">
+    </div>
+    <div class="field">
+      <label>Jenis Kelamin <span class="req">*</span></label>
+      <select id="jenisKelamin">
+        <option value="">— Pilih —</option>
+        <option>Laki-laki</option><option>Perempuan</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Tempat Lahir <span class="req">*</span></label>
+      <input id="tempatLahir" type="text" placeholder="Kota/Kabupaten">
+    </div>
+    <div class="field">
+      <label>Tanggal Lahir <span class="req">*</span></label>
+      <input id="tanggalLahir" type="date">
+    </div>
+    <div class="field">
+      <label>Agama <span class="req">*</span></label>
+      <select id="agama">
+        <option value="">— Pilih —</option>
+        <option>Islam</option><option>Kristen Protestan</option>
+        <option>Kristen Katolik</option><option>Hindu</option>
+        <option>Buddha</option><option>Konghucu</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Kewarganegaraan</label>
+      <select id="kewarganegaraan"><option>WNI</option><option>WNA</option></select>
+    </div>
+
+    <div class="divider span2">Keterangan Keluarga</div>
+
+    <div class="field">
+      <label>Anak ke- <span class="req">*</span></label>
+      <input id="anakKe" type="number" min="1" placeholder="1">
+    </div>
+    <div class="field">
+      <label>Jml. Sdr. Kandung</label>
+      <input id="jmlSdrKandung" type="number" min="0" placeholder="0">
+    </div>
+    <div class="field">
+      <label>Jml. Sdr. Tiri</label>
+      <input id="jmlSdrTiri" type="number" min="0" placeholder="0">
+    </div>
+
+    <div class="divider span2">Alamat Domisili</div>
+
+    <div class="field span2">
+      <label>Alamat Lengkap <span class="req">*</span></label>
+      <textarea id="alamat" placeholder="Nama jalan, nomor rumah, gang, dsb."></textarea>
+    </div>
+    <div class="field"><label>RT <span class="req">*</span></label><input id="rt" placeholder="001"></div>
+    <div class="field"><label>RW <span class="req">*</span></label><input id="rw" placeholder="001"></div>
+    <div class="field"><label>Kelurahan/Desa</label><input id="kelurahan" placeholder="Kelurahan"></div>
+    <div class="field"><label>Kecamatan</label><input id="kecamatan" placeholder="Kecamatan"></div>
+    <div class="field"><label>Kab./Kota</label><input id="kabupaten" placeholder="Kab./Kota"></div>
+    <div class="field"><label>Provinsi</label><input id="provinsi" placeholder="Provinsi"></div>
+    <div class="field"><label>Kode Pos</label><input id="kodePos" maxlength="5" placeholder="65300"></div>
+  </div>
+  <div class="nav-row">
+    <button class="btn btn-primary" onclick="go(2)">Lanjut →</button>
+  </div>
+</div>
+
+<!-- ═══ STEP 2 ═══ -->
+<div class="card" id="card2">
+  <div class="card-head">
+    <div class="card-title">Data Orang Tua / Wali</div>
+    <div class="card-sub">Digunakan untuk komunikasi dan verifikasi pendaftaran.</div>
+  </div>
+  <div class="alert err" id="e2"><span id="e2m"></span></div>
+  <div class="grid">
+    <div class="divider span2">Ayah</div>
+    <div class="field span2">
+      <label>Nama Lengkap Ayah <span class="req">*</span></label>
+      <input id="namaAyah" type="text" placeholder="Nama lengkap ayah kandung">
+    </div>
+    <div class="field span2">
+      <label>Pekerjaan Ayah</label>
+      <input id="pekerjaanAyah" placeholder="Wiraswasta, PNS, dll.">
+    </div>
+
+    <div class="divider span2">Ibu</div>
+    <div class="field span2">
+      <label>Nama Lengkap Ibu <span class="req">*</span></label>
+      <input id="namaIbu" type="text" placeholder="Nama lengkap ibu kandung">
+    </div>
+    <div class="field span2">
+      <label>Pekerjaan Ibu</label>
+      <input id="pekerjaanIbu" placeholder="Ibu rumah tangga, Guru, dll.">
+    </div>
+
+    <div class="divider span2">Kontak</div>
+    <div class="field span2">
+      <label>Nomor WhatsApp Aktif <span class="req">*</span></label>
+      <div class="wa-row">
+        <div class="wa-pre">+62</div>
+        <input id="noWhatsapp" type="tel" placeholder="81234567890" maxlength="13">
+      </div>
+      <div class="hint">Nomor ini untuk konfirmasi dan pengumuman PPDB via WhatsApp.</div>
+    </div>
+    <div class="field span2">
+      <label>Email (opsional)</label>
+      <input id="email" type="email" placeholder="nama@email.com">
+    </div>
+  </div>
+  <div class="nav-row">
+    <button class="btn btn-ghost" onclick="go(1)">← Kembali</button>
+    <button class="btn btn-primary" onclick="go(3)">Lanjut →</button>
+  </div>
+</div>
+
+<!-- ═══ STEP 3 ═══ -->
+<div class="card" id="card3">
+  <div class="card-head">
+    <div class="card-title">Unggah Berkas Persyaratan</div>
+    <div class="card-sub">JPG, PNG, atau PDF · Maks. 5 MB per berkas</div>
+  </div>
+  <div class="alert err" id="e3"><span id="e3m"></span></div>
+
+  <!-- Foto -->
+  <div class="field" style="margin-bottom:18px">
+    <label>Foto Siswa <span class="req">*</span></label>
+    <div class="foto-cols">
+      <div class="upzone" id="zFoto" ondragover="drag(event,'zFoto')" ondragleave="undrag('zFoto')" ondrop="drop(event,'foto')">
+        <input type="file" id="fFoto" accept="image/*" onchange="pickFile('foto',this)">
+        <div class="upzone-ico">🖼️</div>
+        <div class="upzone-title">Upload dari Galeri</div>
+        <div class="upzone-sub">GPS EXIF terbaca otomatis</div>
+      </div>
+      <button type="button" class="cam-btn" onclick="openCam()">
+        <span class="ico">📷</span>
+        <span class="lbl">Ambil Foto<br>dari Kamera</span>
+        <span class="sub">GPS real-time</span>
+      </button>
+    </div>
+    <div class="gps" id="gpsBox">
+      <div class="gps-dot"></div>
+      <span id="gpsTxt">Koordinat GPS belum terdeteksi</span>
+    </div>
+    <input type="hidden" id="latFoto">
+    <input type="hidden" id="lngFoto">
+  </div>
+
+  <!-- KK -->
+  <div class="field" style="margin-bottom:18px">
+    <label>Kartu Keluarga (KK) <span class="req">*</span></label>
+    <div class="upzone" id="zKK" ondragover="drag(event,'zKK')" ondragleave="undrag('zKK')" ondrop="drop(event,'kk')">
+      <input type="file" id="fKK" accept="image/*,application/pdf" onchange="pickFile('kk',this)">
+      <div class="upzone-ico">📋</div>
+      <div class="upzone-title">Upload Kartu Keluarga</div>
+      <div class="upzone-sub">Scan / foto KK yang terbaca jelas</div>
+    </div>
+  </div>
+
+  <!-- Akta -->
+  <div class="field">
+    <label>Akta Kelahiran <span class="req">*</span></label>
+    <div class="upzone" id="zAkta" ondragover="drag(event,'zAkta')" ondragleave="undrag('zAkta')" ondrop="drop(event,'akta')">
+      <input type="file" id="fAkta" accept="image/*,application/pdf" onchange="pickFile('akta',this)">
+      <div class="upzone-ico">📜</div>
+      <div class="upzone-title">Upload Akta Kelahiran</div>
+      <div class="upzone-sub">Scan / foto akta yang masih berlaku</div>
+    </div>
+  </div>
+
+  <div class="nav-row">
+    <button class="btn btn-ghost" onclick="go(2)">← Kembali</button>
+    <button class="btn btn-primary" onclick="go(4)">Lanjut →</button>
+  </div>
+</div>
+
+<!-- ═══ STEP 4 ═══ -->
+<div class="card" id="card4">
+  <div class="card-head">
+    <div class="card-title">Konfirmasi & Kirim</div>
+    <div class="card-sub">Periksa kembali sebelum mengirim.</div>
+  </div>
+  <div class="alert err" id="e4"><span id="e4m"></span></div>
+  <div class="review" id="reviewBox"></div>
+
+  <div class="upbar-wrap" id="upbarWrap"><div class="upbar" id="upbar"></div></div>
+  <div class="alert info" id="uploadInfo" style="margin-top:10px;margin-bottom:0">
+    <span id="uploadInfoTxt">⏳ Sedang mengunggah berkas ke Google Drive...</span>
+  </div>
+
+  <div class="disclaimer">
+    ℹ️ Dengan mengirim formulir ini, Anda menyatakan bahwa data yang diisi adalah benar dan dapat digunakan untuk keperluan administrasi sekolah.
+  </div>
+  <div class="nav-row">
+    <button class="btn btn-ghost" onclick="go(3)">← Kembali</button>
+    <button class="btn btn-primary" id="btnSubmit" onclick="submit()">
+      <div class="spin" id="spinEl"></div>
+      <span id="btnLbl">Kirim Pendaftaran</span>
+    </button>
+  </div>
+</div>
+
+<!-- ═══ SUCCESS ═══ -->
+<div id="successScreen">
+  <div class="suc-ico">🎉</div>
+  <div class="suc-title">Pendaftaran Berhasil!</div>
+  <div class="suc-sub">Data dan dokumen Anda telah tersimpan di sistem.<br>Tim kami akan menghubungi via WhatsApp untuk konfirmasi.</div>
+  <div class="suc-no" id="sucNo">PPDB-...</div>
+  <br>
+  <a id="waLink" href="#" target="_blank" class="wa-link">💬 Konfirmasi ke Admin via WhatsApp</a>
+  <br><br>
+  <button class="btn btn-ghost" onclick="location.reload()">↩ Daftar Siswa Lain</button>
+</div>
+
+<!-- KAMERA MODAL -->
+<div class="modal-bg" id="camModal">
+  <div class="modal-box">
+    <div class="modal-title">📷 Ambil Foto Siswa</div>
+    <video id="camVideo" autoplay playsinline muted></video>
+    <canvas id="camCanvas" style="display:none"></canvas>
+    <div class="modal-btns">
+      <button class="btn btn-primary" onclick="capture()" style="flex:1">📸 Ambil Foto</button>
+      <button class="btn btn-ghost" onclick="closeCam()">Batal</button>
+    </div>
+    <div class="hint" style="text-align:center;font-size:10.5px">GPS diambil saat tombol "Ambil Foto" ditekan</div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────
+const FILES = { foto: null, kk: null, akta: null };
+let camStream = null;
+let CFG = { schoolName: 'PPDB Online', ta: '2025/2026', waAdmin: '6281234567890' };
+
+// ── INIT: ambil config dari Apps Script ────────────────────────
+(function init() {
+  if (typeof google !== 'undefined' && google.script) {
+    google.script.run
+      .withSuccessHandler(cfg => {
+        CFG = cfg;
+        document.getElementById('hdrSchool').textContent = cfg.schoolName;
+      })
+      .getConfig();
+  }
+})();
+
+// ── NAVIGASI STEP ──────────────────────────────────────────────
+function go(n) {
+  if (n > currentStep() && !validate(currentStep())) return;
+  for (let i = 1; i <= 4; i++) {
+    document.getElementById(`card${i}`).classList.toggle('show', i === n);
+    const s = document.getElementById(`s${i}`);
+    s.classList.remove('active','done');
+    if (i < n) s.classList.add('done');
+    else if (i === n) s.classList.add('active');
+  }
+  if (n === 4) buildReview();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function currentStep() {
+  for (let i = 1; i <= 4; i++) if (document.getElementById(`s${i}`).classList.contains('active')) return i;
+  return 1;
+}
+
+// ── VALIDASI ───────────────────────────────────────────────────
+function err(step, msg) {
+  const box = document.getElementById(`e${step}`);
+  document.getElementById(`e${step}m`).textContent = msg;
+  box.classList.add('show');
+  box.scrollIntoView({ behavior:'smooth', block:'center' });
+  setTimeout(() => box.classList.remove('show'), 5000);
+}
+const v = id => document.getElementById(id).value.trim();
+
+function validate(n) {
+  if (n === 1) {
+    if (!v('namaLengkap'))  return err(1,'Nama lengkap wajib diisi.'), false;
+    if (!v('jenisKelamin')) return err(1,'Jenis kelamin wajib dipilih.'), false;
+    if (!v('tempatLahir'))  return err(1,'Tempat lahir wajib diisi.'), false;
+    if (!v('tanggalLahir')) return err(1,'Tanggal lahir wajib diisi.'), false;
+    if (!v('agama'))        return err(1,'Agama wajib dipilih.'), false;
+    if (!v('anakKe'))       return err(1,'Anak ke- wajib diisi.'), false;
+    if (!v('alamat'))       return err(1,'Alamat lengkap wajib diisi.'), false;
+    if (!v('rt')||!v('rw')) return err(1,'RT dan RW wajib diisi.'), false;
+  }
+  if (n === 2) {
+    if (!v('namaAyah')) return err(2,'Nama ayah wajib diisi.'), false;
+    if (!v('namaIbu'))  return err(2,'Nama ibu wajib diisi.'), false;
+    if (!v('noWhatsapp')) return err(2,'Nomor WhatsApp wajib diisi.'), false;
+    if (!/^\d{9,13}$/.test(v('noWhatsapp'))) return err(2,'Format WA tidak valid (9–13 digit, tanpa +62).'), false;
+  }
+  if (n === 3) {
+    if (!FILES.foto) return err(3,'Foto siswa wajib diunggah.'), false;
+    if (!FILES.kk)   return err(3,'Kartu Keluarga wajib diunggah.'), false;
+    if (!FILES.akta) return err(3,'Akta Kelahiran wajib diunggah.'), false;
+  }
+  return true;
+}
+
+// ── UPLOAD ZONE ────────────────────────────────────────────────
+function pickFile(type, input) {
+  const file = input.files[0]; if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { alert('Ukuran file melebihi 5 MB. Kompres terlebih dahulu.'); return; }
+  FILES[type] = file;
+  markZone(type, file.name, file.size);
+  if (type === 'foto') readExif(file);
+}
+
+function markZone(type, name, size) {
+  const zoneId = { foto:'zFoto', kk:'zKK', akta:'zAkta' }[type];
+  const z = document.getElementById(zoneId);
+  z.classList.add('ok');
+  z.querySelector('.upzone-title').textContent = name.length > 26 ? name.slice(0,26)+'…' : name;
+  z.querySelector('.upzone-sub').innerHTML = `<span class="upzone-badge">✓ ${(size/1024/1024).toFixed(2)} MB</span>`;
+}
+
+function drag(e, id)  { e.preventDefault(); document.getElementById(id).classList.add('drag'); }
+function undrag(id)   { document.getElementById(id).classList.remove('drag'); }
+function drop(e, type) {
+  e.preventDefault();
+  undrag({ foto:'zFoto', kk:'zKK', akta:'zAkta' }[type]);
+  const file = e.dataTransfer.files[0]; if (!file) return;
+  FILES[type] = file;
+  markZone(type, file.name, file.size);
+  if (type === 'foto') readExif(file);
+}
+
+// ── GPS EXIF ───────────────────────────────────────────────────
+function readExif(file) {
+  const r = new FileReader();
+  r.onload = e => { try { const gps = parseGPS(new DataView(e.target.result)); if (gps) setGPS(gps.lat, gps.lng, 'EXIF'); } catch {} };
+  r.readAsArrayBuffer(file.slice(0, 65536));
+}
+function parseGPS(view) {
+  if (view.getUint16(0) !== 0xFFD8) return null;
+  let off = 2;
+  while (off < view.byteLength) {
+    const m = view.getUint16(off);
+    if (m === 0xFFE1) {
+      const base = off + 10;
+      const le   = view.getUint16(base) === 0x4949;
+      const ifd  = view.getUint32(base + 4, le);
+      const cnt  = view.getUint16(base + ifd, le);
+      for (let i = 0; i < cnt; i++) {
+        const e = base + ifd + 2 + i * 12;
+        if (view.getUint16(e, le) === 0x8825) return readGPSIFD(view, base + view.getUint32(e+8,le), le, base);
+      }
+    }
+    off += 2 + view.getUint16(off + 2);
+  }
+  return null;
+}
+function readGPSIFD(view, gpsOff, le, base) {
+  const cnt = view.getUint16(gpsOff, le);
+  let lat = null, lng = null, latR = 'N', lngR = 'E';
+  for (let i = 0; i < cnt; i++) {
+    const e = gpsOff + 2 + i * 12, tag = view.getUint16(e, le);
+    if (tag===1) latR = String.fromCharCode(view.getUint8(e+8));
+    if (tag===3) lngR = String.fromCharCode(view.getUint8(e+8));
+    if (tag===2) lat  = dms(view, base + view.getUint32(e+8,le), le);
+    if (tag===4) lng  = dms(view, base + view.getUint32(e+8,le), le);
+  }
+  if (!lat||!lng) return null;
+  return { lat: latR==='S'?-lat:lat, lng: lngR==='W'?-lng:lng };
+}
+function dms(v,o,le){ const d=v.getUint32(o,le)/v.getUint32(o+4,le),m=v.getUint32(o+8,le)/v.getUint32(o+12,le),s=v.getUint32(o+16,le)/v.getUint32(o+20,le); return d+m/60+s/3600; }
+function setGPS(lat, lng, src) {
+  document.getElementById('latFoto').value = lat.toFixed(6);
+  document.getElementById('lngFoto').value = lng.toFixed(6);
+  const b = document.getElementById('gpsBox'), t = document.getElementById('gpsTxt');
+  b.classList.add('ok'); b.classList.remove('err');
+  t.textContent = `📍 ${lat.toFixed(5)}, ${lng.toFixed(5)} · sumber: ${src}`;
+}
+
+// ── KAMERA ─────────────────────────────────────────────────────
+async function openCam() {
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    document.getElementById('camVideo').srcObject = camStream;
+    document.getElementById('camModal').classList.add('open');
+  } catch(e) { alert('Kamera tidak dapat diakses: ' + e.message); }
+}
+function closeCam() {
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  document.getElementById('camModal').classList.remove('open');
+}
+function capture() {
+  const vid = document.getElementById('camVideo'), cvs = document.getElementById('camCanvas');
+  cvs.width = vid.videoWidth; cvs.height = vid.videoHeight;
+  cvs.getContext('2d').drawImage(vid, 0, 0);
+  cvs.toBlob(blob => {
+    FILES.foto = new File([blob], `foto_${Date.now()}.jpg`, { type: 'image/jpeg' });
+    markZone('foto', FILES.foto.name, FILES.foto.size);
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        p => setGPS(p.coords.latitude, p.coords.longitude, 'GPS real-time'),
+        () => { const b = document.getElementById('gpsBox'); b.classList.add('err'); document.getElementById('gpsTxt').textContent = 'GPS tidak tersedia'; }
+      );
+    }
+    closeCam();
+  }, 'image/jpeg', 0.88);
+}
+
+// ── REVIEW ─────────────────────────────────────────────────────
+function buildReview() {
+  const row = (k, val) => val ? `<div><b>${k}:</b> ${val}</div>` : '';
+  document.getElementById('reviewBox').innerHTML = `
+    ${row('Nama Lengkap', v('namaLengkap'))}
+    ${row('Jenis Kelamin', v('jenisKelamin'))}
+    ${row('Tempat, Tgl Lahir', v('tempatLahir')+', '+v('tanggalLahir'))}
+    ${row('Agama', v('agama'))}
+    ${row('Alamat', v('alamat')+' RT '+v('rt')+'/RW '+v('rw')+', '+v('kelurahan')+', '+v('kecamatan')+', '+v('kabupaten'))}
+    <hr style="border:none;border-top:1px solid var(--border);margin:8px 0">
+    ${row('Nama Ayah', v('namaAyah'))}
+    ${row('Nama Ibu', v('namaIbu'))}
+    ${row('WhatsApp', '+62'+v('noWhatsapp'))}
+    <hr style="border:none;border-top:1px solid var(--border);margin:8px 0">
+    ${row('Foto', FILES.foto ? '✅ '+FILES.foto.name : '❌ Belum upload')}
+    ${row('KK', FILES.kk ? '✅ '+FILES.kk.name : '❌ Belum upload')}
+    ${row('Akta', FILES.akta ? '✅ '+FILES.akta.name : '❌ Belum upload')}
+    ${v('latFoto') ? row('GPS', v('latFoto')+', '+v('lngFoto')) : ''}
+  `;
+}
+
+// ── FILE → BASE64 ──────────────────────────────────────────────
+function toBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload  = () => res(r.result);   // data URL (sudah include header)
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+
+// ── SUBMIT ─────────────────────────────────────────────────────
+async function submit() {
+  const btn = document.getElementById('btnSubmit');
+  const spin = document.getElementById('spinEl');
+  const lbl  = document.getElementById('btnLbl');
+  const bar  = document.getElementById('upbarWrap');
+  const barEl= document.getElementById('upbar');
+  const infoBox = document.getElementById('uploadInfo');
+  const infoTxt = document.getElementById('uploadInfoTxt');
+
+  btn.disabled = true; spin.style.display = 'inline-block'; lbl.textContent = 'Memproses...';
+  bar.classList.add('show'); infoBox.classList.add('show');
+
+  // Animasi progress palsu (karena GAS tidak punya progress event)
+  let pct = 0;
+  const ticker = setInterval(() => {
+    pct = Math.min(pct + Math.random() * 8, 85);
+    barEl.style.width = pct + '%';
+  }, 400);
+
+  try {
+    infoTxt.textContent = '⏳ Mengonversi berkas...';
+    const [fotoB64, kkB64, aktaB64] = await Promise.all([
+      toBase64(FILES.foto), toBase64(FILES.kk), toBase64(FILES.akta)
+    ]);
+
+    infoTxt.textContent = '☁️ Mengunggah ke Google Drive...';
+
+    const payload = {
+      namaLengkap:    v('namaLengkap'),
+      namaPanggilan:  v('namaPanggilan'),
+      jenisKelamin:   v('jenisKelamin'),
+      tempatLahir:    v('tempatLahir'),
+      tanggalLahir:   v('tanggalLahir'),
+      agama:          v('agama'),
+      kewarganegaraan:v('kewarganegaraan'),
+      anakKe:         v('anakKe'),
+      jmlSdrKandung:  v('jmlSdrKandung'),
+      jmlSdrTiri:     v('jmlSdrTiri'),
+      alamat:         v('alamat'),
+      rt:             v('rt'),
+      rw:             v('rw'),
+      kelurahan:      v('kelurahan'),
+      kecamatan:      v('kecamatan'),
+      kabupaten:      v('kabupaten'),
+      provinsi:       v('provinsi'),
+      kodePos:        v('kodePos'),
+      namaAyah:       v('namaAyah'),
+      pekerjaanAyah:  v('pekerjaanAyah'),
+      namaIbu:        v('namaIbu'),
+      pekerjaanIbu:   v('pekerjaanIbu'),
+      noWhatsapp:     v('noWhatsapp'),
+      email:          v('email'),
+      latFoto:        v('latFoto'),
+      lngFoto:        v('lngFoto'),
+      fotoBase64:     fotoB64,   fotoName: FILES.foto.name,
+      kkBase64:       kkB64,     kkName:   FILES.kk.name,
+      aktaBase64:     aktaB64,   aktaName: FILES.akta.name,
+    };
+
+    google.script.run
+      .withSuccessHandler(res => {
+        clearInterval(ticker);
+        barEl.style.width = '100%';
+        if (res.success) {
+          setTimeout(() => showSuccess(res.noPendaftaran, res.waAdmin), 400);
+        } else {
+          infoBox.classList.remove('show'); bar.classList.remove('show');
+          err(4, res.message || 'Terjadi kesalahan. Coba ulangi.');
+          btn.disabled = false; spin.style.display = 'none'; lbl.textContent = 'Kirim Pendaftaran';
+        }
+      })
+      .withFailureHandler(e => {
+        clearInterval(ticker);
+        infoBox.classList.remove('show'); bar.classList.remove('show');
+        err(4, 'Gagal terhubung ke server: ' + e.message);
+        btn.disabled = false; spin.style.display = 'none'; lbl.textContent = 'Kirim Pendaftaran';
+      })
+      .submitPendaftaran(payload);
+
+  } catch(e) {
+    clearInterval(ticker);
+    err(4, 'Gagal membaca file: ' + e.message);
+    btn.disabled = false; spin.style.display = 'none'; lbl.textContent = 'Kirim Pendaftaran';
+  }
+}
+
+function showSuccess(noPendaftaran, waAdmin) {
+  document.getElementById('progressBar').style.display = 'none';
+  for (let i = 1; i <= 4; i++) document.getElementById(`card${i}`).style.display = 'none';
+  const ss = document.getElementById('successScreen');
+  ss.style.display = 'block';
+  document.getElementById('sucNo').textContent = noPendaftaran;
+  const msg = encodeURIComponent(
+    `Assalamu'alaikum, saya ${v('namaLengkap')} (wali murid) telah menyelesaikan pendaftaran PPDB ${CFG.schoolName} TA ${CFG.ta}.\nNomor pendaftaran: ${noPendaftaran}\nMohon konfirmasinya. Terima kasih 🙏`
+  );
+  document.getElementById('waLink').href = `https://wa.me/${waAdmin}?text=${msg}`;
+  ss.scrollIntoView({ behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
